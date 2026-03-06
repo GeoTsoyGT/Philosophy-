@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Круг понимания — игра</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *{box-sizing:border-box;margin:0;padding:0}
+
+  body{
+    font-family:'Cormorant Garamond',Georgia,serif;
+    background:#080c18;
+    color:#e8eaf0;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+
+  /* Subtle animated background */
+  body::before{
+    content:'';position:fixed;inset:0;z-index:0;
+    background:
+      radial-gradient(ellipse 600px 400px at 20% 30%, rgba(99,102,241,.06) 0%, transparent 70%),
+      radial-gradient(ellipse 500px 500px at 80% 70%, rgba(168,85,247,.05) 0%, transparent 70%),
+      radial-gradient(ellipse 300px 300px at 50% 50%, rgba(59,130,246,.04) 0%, transparent 70%);
+    animation: bgPulse 12s ease-in-out infinite alternate;
+  }
+  @keyframes bgPulse{
+    0%{opacity:.6;transform:scale(1)}
+    100%{opacity:1;transform:scale(1.05)}
+  }
+
+  .wrap{
+    position:relative;z-index:1;
+    max-width:760px;margin:0 auto;padding:28px 20px 40px;
+  }
+
+  header{margin-bottom:24px;text-align:center}
+  h1{
+    font-size:26px;font-weight:700;letter-spacing:.02em;
+    background:linear-gradient(135deg,#c7d2fe,#a78bfa,#818cf8);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .subtitle{
+    margin-top:6px;font-size:14px;color:rgba(232,234,240,.5);
+    font-style:italic;line-height:1.4;
+  }
+
+  /* Card */
+  .card{
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:16px;
+    padding:24px;
+    background:rgba(255,255,255,.025);
+    backdrop-filter:blur(8px);
+    box-shadow:0 4px 40px rgba(0,0,0,.3);
+    transition:all .3s ease;
+  }
+
+  /* Meta pills */
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .pill{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;font-weight:500;letter-spacing:.03em;
+    padding:4px 10px;border-radius:20px;
+    border:1px solid rgba(255,255,255,.1);
+    color:rgba(232,234,240,.6);
+    background:rgba(255,255,255,.03);
+  }
+  .pill.active{border-color:rgba(129,140,248,.4);color:rgba(165,180,252,.9);background:rgba(99,102,241,.1)}
+
+  /* Question */
+  .question{
+    font-size:22px;line-height:1.4;font-weight:600;
+    margin:16px 0 8px;
+    color:#f0f1f5;
+  }
+  .hint{
+    font-size:14px;line-height:1.5;
+    color:rgba(232,234,240,.45);
+    font-style:italic;
+  }
+
+  /* Buttons */
+  .btns{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+  button{
+    font-family:'Cormorant Garamond',Georgia,serif;
+    font-size:16px;font-weight:600;
+    padding:10px 24px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(255,255,255,.04);
+    color:#e8eaf0;cursor:pointer;
+    transition:all .2s ease;
+    position:relative;overflow:hidden;
+  }
+  button::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(255,255,255,.08),transparent);
+    opacity:0;transition:opacity .2s;
+  }
+  button:hover::after{opacity:1}
+  button:hover{border-color:rgba(255,255,255,.2);transform:translateY(-1px)}
+  button:active{transform:translateY(0)}
+  button.yes{border-color:rgba(129,140,248,.4);background:rgba(99,102,241,.12)}
+  button.yes:hover{background:rgba(99,102,241,.2);border-color:rgba(129,140,248,.6)}
+  button.no{border-color:rgba(244,114,114,.3);background:rgba(239,68,68,.08)}
+  button.no:hover{background:rgba(239,68,68,.15);border-color:rgba(244,114,114,.5)}
+  button.ghost{background:transparent;border-color:rgba(255,255,255,.06);color:rgba(232,234,240,.4)}
+  button.ghost:hover{color:rgba(232,234,240,.7)}
+  button:disabled{opacity:.3;cursor:not-allowed;transform:none}
+  button:disabled::after{display:none}
+
+  /* Zeno clarifier */
+  .zeno-box{
+    margin-top:16px;padding:14px 16px;
+    border-radius:14px;
+    border:1px solid rgba(168,85,247,.2);
+    background:rgba(168,85,247,.04);
+    display:flex;gap:14px;align-items:center;
+    animation:zenoIn .4s ease;
+  }
+  @keyframes zenoIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .zeno-face{flex-shrink:0}
+  .zeno-text{font-size:14px;line-height:1.45;color:rgba(232,234,240,.65)}
+  .zeno-text .label{
+    display:inline-block;font-family:'JetBrains Mono',monospace;
+    font-size:10px;letter-spacing:.05em;text-transform:uppercase;
+    color:rgba(168,85,247,.7);margin-bottom:4px;
+  }
+
+  /* Quantum display */
+  .quantum{
+    margin-top:18px;padding:14px 16px;
+    border-radius:14px;border:1px solid rgba(255,255,255,.06);
+    background:rgba(0,0,0,.2);
+  }
+  .quantum-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(232,234,240,.35);margin-bottom:10px;
+  }
+  .psi-bar{display:flex;flex-direction:column;gap:8px}
+  .psi-row{display:flex;align-items:center;gap:10px}
+  .psi-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;color:rgba(232,234,240,.5);
+    width:160px;flex-shrink:0;
+  }
+  .psi-track{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;position:relative}
+  .psi-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+  .psi-fill.m1{background:linear-gradient(90deg,#6366f1,#818cf8)}
+  .psi-fill.m2{background:linear-gradient(90deg,#a78bfa,#c084fc)}
+  .psi-fill.m3{background:linear-gradient(90deg,#38bdf8,#67e8f9)}
+  .psi-pct{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;color:rgba(232,234,240,.4);
+    width:36px;text-align:right;flex-shrink:0;
+  }
+  .psi-collapsed{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;color:rgba(129,140,248,.7);
+    margin-top:8px;text-align:center;
+    animation:pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+
+  /* End screen */
+  .conclusion{
+    font-size:17px;line-height:1.55;
+    padding:16px;border-radius:14px;
+    border:1px solid rgba(129,140,248,.2);
+    background:rgba(99,102,241,.06);
+    margin-bottom:18px;
+  }
+  .conclusion b{color:#a5b4fc}
+  .conclusion.weak{border-color:rgba(251,191,36,.2);background:rgba(251,191,36,.04)}
+  .conclusion.weak b{color:#fcd34d}
+
+  .section{
+    margin-bottom:16px;padding:16px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.06);
+    background:rgba(255,255,255,.02);
+  }
+  .section h2{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+    color:rgba(232,234,240,.4);margin-bottom:12px;
+  }
+
+  /* Circle diagram (SVG) */
+  .circle-diagram{display:flex;justify-content:center;margin:8px 0}
+  .circle-diagram svg text{font-family:'Cormorant Garamond',Georgia,serif}
+
+  /* Morphism diagram */
+  .morphism{
+    text-align:center;padding:12px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;line-height:1.6;
+    color:rgba(232,234,240,.7);
+  }
+  .morphism .arrow{color:rgba(129,140,248,.6)}
+  .morphism .fp{
+    display:inline-block;padding:4px 12px;margin:6px 0;
+    border:1px solid rgba(129,140,248,.3);border-radius:8px;
+    background:rgba(99,102,241,.08);color:#a5b4fc;
+    font-weight:500;
+  }
+
+  /* Fade in animation for cards */
+  .fade-in{animation:fadeIn .35s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Круг понимания</h1>
+    <p class="subtitle">Отвечайте «Да» или «Нет». Каждый ответ сдвигает суперпозицию смыслов.</p>
+  </header>
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+(() => {
+  // ═══════════════════════════════════════════
+  // Three concrete meanings of understanding
+  // ═══════════════════════════════════════════
+  const M = [
+    {key:"m1", label:"Вычисление",     ket:"|вычисление⟩",  desc:"Понимание как обработка информации — алгоритм, не требующий субъекта."},
+    {key:"m2", label:"Переживание",    ket:"|переживание⟩", desc:"Понимание как непосредственный опыт — квалиа, феноменальное «каково это»."},
+    {key:"m3", label:"Самоотображение",ket:"|самоотображение⟩", desc:"Понимание как морфизм бытия на себя — фиксированная точка самоопределения."}
+  ];
+
+  // ═══════════════════════════════════════════
+  // Nodes — each answer shifts psi meaningfully
+  // shifts: [m1_delta, m2_delta, m3_delta] for yes/no
+  // ═══════════════════════════════════════════
+  const N = {
+    Q1: {id:"Q1", stage:"Ответ", clar:false,
+      q:"Ты сейчас отвечаешь на этот вопрос?",
+      hint:"Фиксируем факт участия.",
+      yes:"Q2", no:"Q1a",
+      shiftYes:[0, 0, 0], shiftNo:[0, 0, 0]
+    },
+    Q1a:{id:"Q1a", stage:"Уточнение", clar:true,
+      q:"Ты заметил свой ответ?",
+      hint:"Уточнение возвращает к факту ответа.",
+      yes:"Q2", no:"Q1",
+      shiftYes:[0, +.05, +.05], shiftNo:[0, 0, 0]
+    },
+
+    Q2: {id:"Q2", stage:"Понимание", clar:false,
+      q:"Можно ли ответить на вопрос, не понимая его смысла?",
+      hint:"Связка: ответ ↔ понимание.",
+      yes:"Q2a", no:"Q3",
+      shiftYes:[+.15, -.05, -.05], shiftNo:[-.05, +.05, +.10]
+    },
+    Q2a:{id:"Q2a", stage:"Уточнение", clar:true,
+      q:"Тогда твой ответ сейчас был без понимания смысла?",
+      hint:"Уточнение проверяет применение ответа к себе.",
+      yes:"Q3", no:"Q2",
+      shiftYes:[+.10, 0, 0], shiftNo:[-.05, +.05, +.08]
+    },
+
+    Q3: {id:"Q3", stage:"Смысл", clar:false,
+      q:"Можно ли отличить осмысленный вопрос от бессмысленного без понимания?",
+      hint:"Понимание как различение смысла.",
+      yes:"Q3a", no:"Q4",
+      shiftYes:[+.12, 0, -.05], shiftNo:[-.08, +.05, +.12]
+    },
+    Q3a:{id:"Q3a", stage:"Уточнение", clar:true,
+      q:"Ты можешь определить, бессмысленный ли этот вопрос?",
+      hint:"Уточнение возвращает к практике различения смысла.",
+      yes:"Q4", no:"Q3",
+      shiftYes:[0, +.05, +.05], shiftNo:[+.05, 0, 0]
+    },
+
+    Q4: {id:"Q4", stage:"Истина", clar:false,
+      q:"Можно ли определить истинность утверждения, не понимая его смысла?",
+      hint:"Остаёмся на уровне распознавания истины.",
+      yes:"Q4a", no:"Q5",
+      shiftYes:[+.15, -.05, -.08], shiftNo:[-.10, +.05, +.15]
+    },
+    Q4a:{id:"Q4a", stage:"Уточнение", clar:true,
+      q:"Можно ли признать утверждение истинным, не понимая, о чём оно?",
+      hint:"Уточнение удерживает истину внутри понимания.",
+      yes:"Q5", no:"Q4",
+      shiftYes:[+.08, 0, 0], shiftNo:[-.05, +.05, +.10]
+    },
+
+    Q5: {id:"Q5", stage:"Причины", clar:false,
+      q:"Может ли то, что не понимает смысла, определять истинность утверждений?",
+      hint:"Отличаем причины от обоснований.",
+      yes:"Q5a", no:"Q6",
+      shiftYes:[+.18, -.05, -.10], shiftNo:[-.12, 0, +.15]
+    },
+    Q5a:{id:"Q5a", stage:"Уточнение", clar:true,
+      q:"Камень понимает смысл утверждений?",
+      hint:"Уточнение проверяет «истину без смысла».",
+      yes:"Q6", no:"Q5",
+      shiftYes:[+.10, 0, -.05], shiftNo:[-.08, +.05, +.10]
+    },
+
+    Q6: {id:"Q6", stage:"Случайность", clar:false,
+      q:"Может ли случайное событие понимать смысл утверждения?",
+      hint:"Отличаем смысл от случайного выпадения.",
+      yes:"Q6a", no:"Q7",
+      shiftYes:[+.10, +.05, -.15], shiftNo:[-.05, -.05, +.18]
+    },
+    Q6a:{id:"Q6a", stage:"Уточнение", clar:true,
+      q:"Бросок кубика может понимать смысл вопроса?",
+      hint:"Уточнение проверяет смысл у случайности.",
+      yes:"Q7", no:"Q6",
+      shiftYes:[+.08, 0, -.05], shiftNo:[-.05, 0, +.10]
+    },
+
+    Q7: {id:"Q7", stage:"Признание", clar:false,
+      q:"Когда ты признаёшь утверждение истинным, происходит ли это через понимание его смысла?",
+      hint:"Ключ: признание истины ↔ акт понимания.",
+      yes:"Q8", no:"Q7a",
+      collapse:true,
+      shiftYes:[-.08, +.05, +.20], shiftNo:[+.10, -.05, -.08]
+    },
+    Q7a:{id:"Q7a", stage:"Уточнение", clar:true,
+      q:"Можно ли признать утверждение истинным, не понимая его смысла?",
+      hint:"Уточнение возвращает признание к пониманию.",
+      yes:"Q8", no:"Q7",
+      shiftYes:[+.05, 0, 0], shiftNo:[-.05, +.05, +.12]
+    },
+
+    Q8: {id:"Q8", stage:"Самоопределение", clar:false,
+      q:"Когда ты признаёшь истинность, является ли это твоим актом?",
+      hint:"Свобода в минимальном смысле: личный акт принятия через понимание.",
+      yes:"END", no:"Q8a",
+      shiftYes:[-.10, +.05, +.22], shiftNo:[+.12, 0, -.10]
+    },
+    Q8a:{id:"Q8a", stage:"Уточнение", clar:true,
+      q:"Может ли признание истины происходить без участия того, кто понимает?",
+      hint:"Уточнение возвращает принятие к участию субъекта.",
+      yes:"END", no:"Q8",
+      shiftYes:[+.08, 0, -.05], shiftNo:[-.05, +.05, +.12]
+    },
+
+    END:{id:"END", stage:"Итог", end:true}
+  };
+
+  // ═══════════════════════════════════════════
+  // Quantum state — deterministic, reproducible
+  // ═══════════════════════════════════════════
+  let psi = [0.34, 0.33, 0.33];
+  let collapsed = false;
+
+  function normalizePsi(){
+    psi = psi.map(x => Math.max(0.01, x));
+    const s = psi.reduce((a,b)=>a+b,0);
+    psi = psi.map(x => x/s);
+  }
+
+  function applyShift(shifts){
+    if(collapsed) return;
+    psi = psi.map((x,i) => x + (shifts[i]||0));
+    normalizePsi();
+  }
+
+  function collapsePsi(){
+    if(collapsed) return;
+    let k=0;
+    for(let i=1;i<psi.length;i++) if(psi[i]>psi[k]) k=i;
+    psi = psi.map((_,i)=> i===k?1:0);
+    collapsed=true;
+  }
+
+  // ═══════════════════════════════════════════
+  // State
+  // ═══════════════════════════════════════════
+  let current = "Q1";
+  const history = [];
+  const A = {};
+  const card = document.getElementById("card");
+
+  // ═══════════════════════════════════════════
+  // Zeno SVG
+  // ═══════════════════════════════════════════
+  function zenoSvg(){
+    return `<svg width="56" height="56" viewBox="0 0 120 120" aria-label="Зенон">
+      <defs><linearGradient id="sk" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="rgba(255,224,180,.92)"/>
+        <stop offset="1" stop-color="rgba(240,200,150,.88)"/>
+      </linearGradient></defs>
+      <rect x="8" y="8" width="104" height="104" rx="22" fill="rgba(0,0,0,.12)" stroke="rgba(168,85,247,.2)"/>
+      <ellipse cx="60" cy="66" rx="34" ry="38" fill="url(#sk)" stroke="rgba(0,0,0,.15)"/>
+      <path d="M38 55 Q48 48 58 52" fill="none" stroke="rgba(40,30,25,.65)" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M62 52 Q72 48 82 55" fill="none" stroke="rgba(40,30,25,.65)" stroke-width="4.5" stroke-linecap="round"/>
+      <ellipse cx="47" cy="66" rx="9" ry="10" fill="rgba(255,255,255,.9)"/>
+      <ellipse cx="73" cy="66" rx="9" ry="10" fill="rgba(255,255,255,.9)"/>
+      <circle cx="47" cy="69" r="4" fill="rgba(20,20,25,.82)"/>
+      <circle cx="73" cy="69" r="4" fill="rgba(20,20,25,.82)"/>
+      <ellipse cx="60" cy="92" rx="9" ry="11" fill="rgba(90,30,40,.3)" stroke="rgba(40,10,20,.3)" stroke-width="1.5"/>
+    </svg>`;
+  }
+
+  // ═══════════════════════════════════════════
+  // Circle diagram SVG for end screen
+  // ═══════════════════════════════════════════
+  function circleDiagramSvg(){
+    const steps = [
+      "Вопрос","Понимание","Различение\nсмысла","Распознавание\nистины",
+      "Не причинность","Не случайность","Признание\nистины","Само-\nопределение"
+    ];
+    const n = steps.length;
+    const cx=200, cy=200, r=155;
+    let paths = '';
+    let labels = '';
+    let dots = '';
+
+    for(let i=0; i<n; i++){
+      const a1 = (i/n)*Math.PI*2 - Math.PI/2;
+      const a2 = ((i+1)/n)*Math.PI*2 - Math.PI/2;
+      const x1 = cx + r*Math.cos(a1);
+      const y1 = cy + r*Math.sin(a1);
+      const x2 = cx + r*Math.cos(a2);
+      const y2 = cy + r*Math.sin(a2);
+
+      // Arrow arc
+      const midA = (a1+a2)/2;
+      const mx = cx + (r+2)*Math.cos(midA);
+      const my = cy + (r+2)*Math.sin(midA);
+
+      paths += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+        stroke="rgba(129,140,248,.25)" stroke-width="1.5"/>`;
+
+      // Arrowhead
+      const aLen=8, aAng=Math.atan2(y2-y1,x2-x1);
+      const ax1=x2-aLen*Math.cos(aAng-0.4), ay1=y2-aLen*Math.sin(aAng-0.4);
+      const ax2=x2-aLen*Math.cos(aAng+0.4), ay2=y2-aLen*Math.sin(aAng+0.4);
+      paths += `<polygon points="${x2},${y2} ${ax1},${ay1} ${ax2},${ay2}" fill="rgba(129,140,248,.4)"/>`;
+
+      // Dot
+      dots += `<circle cx="${x1}" cy="${y1}" r="4" fill="rgba(129,140,248,.6)"/>`;
+
+      // Label
+      const lr = r + 30;
+      const lx = cx + lr*Math.cos(a1);
+      const ly = cy + lr*Math.sin(a1);
+      const lines = steps[i].split('\n');
+      labels += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="rgba(232,234,240,.7)"
+        font-size="12" dominant-baseline="middle">`;
+      lines.forEach((line,li) => {
+        labels += `<tspan x="${lx}" dy="${li===0?0:14}">${line}</tspan>`;
+      });
+      labels += `</text>`;
+    }
+
+    // Center symbol: ∞ or f(x)=x
+    const center = `<text x="${cx}" y="${cy-8}" text-anchor="middle" fill="rgba(165,180,252,.5)"
+      font-size="11" font-family="'JetBrains Mono',monospace">f(x) = x</text>
+      <text x="${cx}" y="${cy+12}" text-anchor="middle" fill="rgba(165,180,252,.3)"
+      font-size="10" font-family="'JetBrains Mono',monospace">фиксированная точка</text>`;
+
+    return `<svg viewBox="0 0 400 400" width="360" height="360" style="max-width:100%">
+      ${paths}${dots}${labels}${center}
+    </svg>`;
+  }
+
+  // ═══════════════════════════════════════════
+  // Render
+  // ═══════════════════════════════════════════
+  function render(){
+    const node = N[current];
+    if(node.end){ renderEnd(); return; }
+
+    const stepNum = Object.keys(N).filter(k=>!N[k].clar && !N[k].end).indexOf(current.replace('a',''));
+    const totalSteps = Object.keys(N).filter(k=>!N[k].clar && !N[k].end).length;
+
+    let html = `<div class="fade-in">`;
+
+    // Meta
+    html += `<div class="meta">
+      <span class="pill active">${esc(node.stage)}</span>
+      <span class="pill">Шаг ${history.length + 1}</span>
+    </div>`;
+
+    // Question
+    html += `<div class="question">${esc(node.q)}</div>`;
+    html += `<div class="hint">${esc(node.hint||'')}</div>`;
+
+    // Zeno clarifier
+    if(node.clar){
+      html += `<div class="zeno-box">
+        <div class="zeno-face">${zenoSvg()}</div>
+        <div class="zeno-text">
+          <div class="label">Зенон удивлён</div>
+          Этот ответ возвращает тебя в круг понимания.
+        </div>
+      </div>`;
+    }
+
+    // Buttons
+    html += `<div class="btns">
+      <button class="yes" id="bYes">Да</button>
+      <button class="no" id="bNo">Нет</button>
+      <button class="ghost" id="bBack" ${history.length?'':'disabled'}>← Назад</button>
+    </div>`;
+
+    // Quantum state display
+    html += renderQuantum();
+
+    html += `</div>`;
+    card.innerHTML = html;
+
+    document.getElementById('bYes').onclick = ()=>answer(true);
+    document.getElementById('bNo').onclick  = ()=>answer(false);
+    document.getElementById('bBack').onclick= ()=>back();
+  }
+
+  function renderQuantum(){
+    let h = `<div class="quantum">
+      <div class="quantum-title">Суперпозиция смыслов |Ψ⟩</div>
+      <div class="psi-bar">`;
+
+    M.forEach((m,i) => {
+      const pct = Math.round(psi[i]*100);
+      h += `<div class="psi-row">
+        <span class="psi-label">${m.ket}</span>
+        <div class="psi-track"><div class="psi-fill ${m.key}" style="width:${pct}%"></div></div>
+        <span class="psi-pct">${pct}%</span>
+      </div>`;
+    });
+
+    h += `</div>`;
+    if(collapsed){
+      const winner = M[psi.indexOf(1)];
+      h += `<div class="psi-collapsed">коллапс → ${winner.ket}</div>`;
+    }
+    h += `</div>`;
+    return h;
+  }
+
+  // ═══════════════════════════════════════════
+  // Answer logic — deterministic shifts
+  // ═══════════════════════════════════════════
+  function answer(val){
+    const node = N[current];
+    A[current] = val;
+    history.push({id:current, val});
+
+    // Apply meaningful shift
+    const shifts = val ? node.shiftYes : node.shiftNo;
+    applyShift(shifts);
+
+    // Collapse at Q7 if yes
+    if(node.collapse && val===true){
+      collapsePsi();
+    }
+
+    current = val ? node.yes : node.no;
+    render();
+  }
+
+  function back(){
+    if(!history.length) return;
+    // Deterministic replay — no randomness, fully reproducible
+    history.pop();
+
+    current = "Q1";
+    psi = [0.34, 0.33, 0.33];
+    collapsed = false;
+    for(const k of Object.keys(A)) delete A[k];
+
+    for(const h of history){
+      const n = N[current];
+      A[current] = h.val;
+      const shifts = h.val ? n.shiftYes : n.shiftNo;
+      applyShift(shifts);
+      if(n.collapse && h.val===true) collapsePsi();
+      current = h.val ? n.yes : n.no;
+    }
+    render();
+  }
+
+  function restart(){
+    current="Q1";
+    history.length=0;
+    for(const k of Object.keys(A)) delete A[k];
+    psi=[0.34,0.33,0.33];
+    collapsed=false;
+    render();
+  }
+
+  // ═══════════════════════════════════════════
+  // End screen
+  // ═══════════════════════════════════════════
+  function supportsThesis(){
+    return (A.Q4!==true) && (A.Q5!==true) && (A.Q6!==true) && (A.Q7!==false) && (A.Q8===true);
+  }
+
+  function renderEnd(){
+    const ok = supportsThesis();
+    const winner = collapsed ? M[psi.indexOf(1)] : null;
+
+    let h = `<div class="fade-in">`;
+
+    // Meta
+    h += `<div class="meta">
+      <span class="pill active">Итог</span>
+      <span class="pill">Шагов: ${history.length}</span>
+      ${collapsed ? `<span class="pill active">Коллапс: ${winner.label}</span>` : ''}
+    </div>`;
+
+    // Conclusion
+    if(ok){
+      h += `<div class="conclusion">
+        <b>Признание истинности</b> — это акт, проходящий через понимание смысла.
+        Он не сводим к причинной цепи и не случаен.
+        Это <b>самоопределение</b>: фиксированная точка морфизма бытия на себя — минимум, достаточный для свободы воли.
+      </div>`;
+    } else {
+      h += `<div class="conclusion weak">
+        <b>Ваши ответы</b> ослабили одну из опор цепочки «смысл ↔ истина ↔ понимание».
+        Вывод о самоопределении <b>не закреплён</b> из принятых вами предпосылок.
+      </div>`;
+    }
+
+    // Collapsed meaning interpretation
+    if(winner){
+      h += `<div class="section">
+        <h2>Ваша интерпретация понимания</h2>
+        <div style="font-size:15px;line-height:1.55;color:rgba(232,234,240,.7)">
+          <b style="color:#a5b4fc">${winner.ket}</b> — ${winner.desc}
+        </div>
+      </div>`;
+    }
+
+    // Circle diagram
+    h += `<div class="section">
+      <h2>Круг понимания</h2>
+      <div class="circle-diagram">${circleDiagramSvg()}</div>
+    </div>`;
+
+    // Morphism diagram
+    h += `<div class="section">
+      <h2>Формальная структура</h2>
+      <div class="morphism">
+        Бытие <span class="arrow">——понимание——→</span> Бытие<br/>
+        <span style="color:rgba(232,234,240,.4)">эндоморфизм: f: B → B</span><br/>
+        <br/>
+        <div class="fp">f(x) = x — фиксированная точка самоопределения</div><br/>
+        <span style="color:rgba(232,234,240,.4);font-size:12px">
+          Не определена извне (нет внешней причины).<br/>
+          Не произвольна (удовлетворяет уравнению самосогласованности).<br/>
+          Это и есть свобода.
+        </span>
+      </div>
+    </div>`;
+
+    // Quantum final
+    h += `<div class="section"><h2>Квантовая модель</h2>${renderQuantum()}</div>`;
+
+    // Buttons
+    h += `<div class="btns" style="margin-top:16px">
+      <button class="yes" onclick="window.__restart()">Начать заново</button>
+      <button class="ghost" onclick="window.__back()" ${history.length?'':'disabled'}>← Назад</button>
+    </div>`;
+
+    h += `</div>`;
+    card.innerHTML = h;
+  }
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  window.__restart = restart;
+  window.__back = back;
+
+  render();
+})();
+</script>
+</body>
+</html>
